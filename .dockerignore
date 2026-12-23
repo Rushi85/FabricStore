@@ -1,0 +1,7 @@
+target/
+data/
+.idea/
+.claude/
+.git/
+*.log
+run.err

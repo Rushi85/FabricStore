@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('New bill')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="container-fluid py-4 px-lg-4">
+	<div th:replace="~{fragments :: flash}"></div>
+	<div class="d-flex justify-content-between align-items-center mb-3">
+		<h1 class="h3 mb-0">New bill</h1>
+		<a class="btn btn-outline-secondary" th:href="@{/bills}"><i class="bi bi-clock-history"></i> Past bills</a>
+	</div>
+	<form th:action="@{/billing}" method="post" id="billForm">
+		<div class="row g-3">
+			<div class="col-lg-8">
+				<div class="card">
+					<div class="card-body">
+						<div class="row g-2 align-items-end mb-3">
+							<div class="col-md-7">
+								<label class="form-label" for="itemPicker">Item</label>
+								<select class="form-select" id="itemPicker">
+									<option value="">Choose an item…</option>
+									<option th:each="i : ${items}" th:value="${i.id}"
+											th:attr="data-name=${i.name},data-sku=${i.sku},data-price=${i.price},data-stock=${i.stock},data-unit=${i.unit.label}"
+											th:disabled="${i.stock.signum() <= 0}"
+											th:text="${i.sku} + ' - ' + ${i.name} + ' (₹' + ${i.price} + '/' + ${i.unit.label} + ', ' + ${i.stock.stripTrailingZeros().toPlainString()} + ' left)'"></option>
+								</select>
+							</div>
+							<div class="col-md-3">
+								<label class="form-label" for="qtyPicker">Quantity</label>
+								<input class="form-control" id="qtyPicker" type="number" min="0.01" step="0.01" value="1">
+							</div>
+							<div class="col-md-2"><button class="btn btn-primary w-100" type="button" id="addLine"><i class="bi bi-plus-lg"></i> Add</button></div>
+						</div>
+						<div class="table-responsive">
+							<table class="table">
+								<thead class="table-light"><tr><th>Item</th><th class="num">Price</th><th style="width:130px">Qty</th><th class="num">Amount</th><th></th></tr></thead>
+								<tbody id="lines"><tr id="emptyRow"><td colspan="5" class="text-muted">No items added yet.</td></tr></tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-lg-4">
+				<div class="card mb-3">
+					<div class="card-body">
+						<h2 class="h6">Customer</h2>
+						<input class="form-control mb-2" name="customerName" placeholder="Name (optional)">
+						<input class="form-control" name="customerPhone" id="customerPhone" placeholder="Mobile number (for WhatsApp bill)">
+					</div>
+				</div>
+				<div class="card">
+					<div class="card-body">
+						<div class="d-flex justify-content-between mb-2"><span>Subtotal</span><span class="num" id="subtotal">₹0.00</span></div>
+						<div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+							<label for="discount">Discount (₹)</label>
+							<input class="form-control form-control-sm text-end" style="max-width:120px" type="number" min="0" step="0.01" name="discount" id="discount" value="0">
+						</div>
+						<div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+							<label for="taxPercent">GST %</label>
+							<input class="form-control form-control-sm text-end" style="max-width:120px" type="number" min="0" max="100" step="0.01" name="taxPercent" id="taxPercent" th:value="${gst}">
+						</div>
+						<div class="d-flex justify-content-between mb-2 text-muted"><span>GST amount</span><span class="num" id="taxAmount">₹0.00</span></div>
+						<hr>
+						<div class="d-flex justify-content-between fs-4 fw-semibold mb-3"><span>Total</span><span class="num" id="total">₹0.00</span></div>
+						<label class="form-label">Payment</label>
+						<div class="btn-group w-100 mb-3" role="group">
+							<th:block th:each="m, st : ${modes}">
+								<input type="radio" class="btn-check" name="paymentMode" th:id="'pm' + ${m}" th:value="${m}" th:checked="${st.first}">
+								<label class="btn btn-outline-secondary" th:for="'pm' + ${m}" th:text="${m}">CASH</label>
+							</th:block>
+						</div>
+						<div class="form-check mb-3">
+							<input class="form-check-input" type="checkbox" name="sendWhatsApp" value="true" id="sendWhatsApp" checked>
+							<label class="form-check-label" for="sendWhatsApp"><i class="bi bi-whatsapp text-success"></i> Send bill to customer on WhatsApp</label>
+							<div class="form-text" th:unless="${whatsAppReady}">Twilio is not set up yet, so the message is only recorded in the WhatsApp log.</div>
+						</div>
+						<button class="btn btn-primary btn-lg w-100" type="submit" id="saveBill" disabled>Save bill</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</form>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+<script th:src="@{/js/billing.js}"></script>
+</body>
+</html>

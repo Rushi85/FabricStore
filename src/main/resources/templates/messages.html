@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('WhatsApp messages')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="container-fluid py-4 px-lg-4">
+	<div th:replace="~{fragments :: flash}"></div>
+	<h1 class="h3 mb-3"><i class="bi bi-whatsapp text-success"></i> WhatsApp messages</h1>
+	<div class="alert" th:classappend="${configured} ? 'alert-success' : 'alert-warning'">
+		<th:block th:if="${configured}">Twilio is connected. Bills, order updates and owner alerts are sent on WhatsApp.</th:block>
+		<th:block th:unless="${configured}"><strong>Twilio is not set up yet.</strong> Messages are only recorded here.
+			To send them, set <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code> and <code>TWILIO_WHATSAPP_FROM</code>
+			(and <code>OWNER_WHATSAPP</code> for owner alerts), then restart the app.</th:block>
+	</div>
+	<div class="row g-3">
+		<div class="col-lg-4">
+			<form class="card card-body" th:action="@{/messages/test}" method="post">
+				<h2 class="h6">Send a message</h2>
+				<input class="form-control mb-2" name="phone" placeholder="Mobile number" required>
+				<textarea class="form-control mb-2" name="body" rows="4" required>Hello from our showroom!</textarea>
+				<button class="btn btn-success" type="submit"><i class="bi bi-send"></i> Send</button>
+			</form>
+		</div>
+		<div class="col-lg-8">
+			<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+				<thead class="table-light"><tr><th>Time</th><th>To</th><th>Message</th><th>Status</th></tr></thead>
+				<tbody>
+				<tr th:if="${messages.isEmpty()}"><td colspan="4" class="text-muted">No messages yet.</td></tr>
+				<tr th:each="m : ${messages}">
+					<td class="text-nowrap small" th:text="${#temporals.format(m.createdAt, 'dd MMM, hh:mm a')}">t</td>
+					<td class="text-nowrap" th:text="${m.recipient}">to</td>
+					<td class="small" style="white-space: pre-line; max-width: 420px" th:text="${m.body}">body</td>
+					<td><span class="badge" th:classappend="${m.status.name() == 'SENT'} ? 'text-bg-success' : (${m.status.name() == 'FAILED'} ? 'text-bg-danger' : 'text-bg-secondary')"
+							  th:text="${m.status}" th:title="${m.detail}">S</span></td>
+				</tr>
+				</tbody>
+			</table></div></div>
+		</div>
+	</div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

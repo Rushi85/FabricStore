@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title th:text="${title} + ' | ' + ${store.name}">FabricStore</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Dancing+Script:wght@500;600&display=swap">
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<span th:fragment="brand" class="brand"><span class="brand-name" th:text="${store.name}">RV Fashions</span><span class="brand-tagline" th:if="${!#strings.isEmpty(store.tagline)}" th:text="${store.tagline}">Mens and Kids</span></span>
+
+<nav th:fragment="nav" class="navbar navbar-expand-lg navbar-dark app-nav d-print-none">
+	<div class="container-fluid">
+		<a class="navbar-brand" th:href="@{/dashboard}"><span th:replace="~{fragments :: brand}"></span></a>
+		<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
+		<div class="collapse navbar-collapse" id="mainNav">
+			<ul class="navbar-nav me-auto">
+				<li class="nav-item"><a class="nav-link" th:classappend="${path == '/dashboard'} ? active" th:href="@{/dashboard}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+				<li class="nav-item"><a class="nav-link" th:classappend="${path.startsWith('/billing') or path.startsWith('/bills')} ? active" th:href="@{/billing/new}"><i class="bi bi-receipt"></i> Billing</a></li>
+				<li class="nav-item"><a class="nav-link" th:classappend="${path.startsWith('/items')} ? active" th:href="@{/items}"><i class="bi bi-box-seam"></i> Item store</a></li>
+				<li class="nav-item"><a class="nav-link" th:classappend="${path.startsWith('/orders')} ? active" th:href="@{/orders}"><i class="bi bi-bag-check"></i> Online orders</a></li>
+				<li class="nav-item" th:if="${isAdmin}"><a class="nav-link" th:classappend="${path.startsWith('/reports')} ? active" th:href="@{/reports}"><i class="bi bi-graph-up"></i> Sales report</a></li>
+				<li class="nav-item" th:if="${isAdmin}"><a class="nav-link" th:classappend="${path.startsWith('/messages')} ? active" th:href="@{/messages}"><i class="bi bi-whatsapp"></i> WhatsApp</a></li>
+			</ul>
+			<ul class="navbar-nav align-items-lg-center">
+				<li class="nav-item"><a class="nav-link" th:href="@{/shop}" target="_blank"><i class="bi bi-globe"></i> Online shop</a></li>
+				<li class="nav-item dropdown">
+					<a class="nav-link position-relative" href="#" data-bs-toggle="dropdown" title="Notifications">
+						<i class="bi bi-bell fs-5"></i>
+						<span th:if="${unreadCount > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" th:text="${unreadCount}">0</span>
+					</a>
+					<div class="dropdown-menu dropdown-menu-end p-0 notif-menu">
+						<div class="px-3 py-2 border-bottom fw-semibold">Notifications</div>
+						<div th:if="${#lists.isEmpty(unreadLatest)}" class="px-3 py-3 text-muted small">No new notifications</div>
+						<form th:each="n : ${unreadLatest}" th:action="@{/notifications/{id}/read(id=${n.id})}" method="post" class="m-0">
+							<input type="hidden" name="next" th:value="${n.link}">
+							<button class="dropdown-item small text-wrap py-2 border-bottom" type="submit">
+								<span th:text="${n.message}">msg</span><br>
+								<span class="text-muted" th:text="${#temporals.format(n.createdAt, 'dd MMM, hh:mm a')}">time</span>
+							</button>
+						</form>
+						<a class="dropdown-item text-center small py-2" th:href="@{/notifications}">See all</a>
+					</div>
+				</li>
+				<li class="nav-item dropdown">
+					<a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <span th:text="${currentUser}">user</span></a>
+					<ul class="dropdown-menu dropdown-menu-end">
+						<li th:if="${isAdmin}"><a class="dropdown-item" th:href="@{/users}"><i class="bi bi-people"></i> Staff logins</a></li>
+						<li><a class="dropdown-item" th:href="@{/account/password}"><i class="bi bi-key"></i> Change password</a></li>
+						<li><hr class="dropdown-divider"></li>
+						<li><form th:action="@{/logout}" method="post" class="m-0"><button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right"></i> Log out</button></form></li>
+					</ul>
+				</li>
+			</ul>
+		</div>
+	</div>
+</nav>
+
+<div th:fragment="flash" class="d-print-none">
+	<div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+		<i class="bi bi-check-circle"></i> <span th:text="${success}">ok</span>
+		<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+	</div>
+	<div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+		<i class="bi bi-exclamation-triangle"></i> <span th:text="${error}">error</span>
+		<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+	</div>
+</div>
+
+<nav th:fragment="shopnav" class="navbar navbar-light bg-white border-bottom shop-nav">
+	<div class="container">
+		<a class="navbar-brand text-brand" th:href="@{/shop}"><span th:replace="~{fragments :: brand}"></span></a>
+		<div class="d-flex gap-2">
+			<a class="btn btn-outline-dark" th:href="@{/shop/cart}"><i class="bi bi-cart3"></i> Cart
+				<span class="badge bg-dark" th:text="${cartSize}">0</span></a>
+			<a class="btn btn-link text-muted" th:href="@{/login}">Staff login</a>
+		</div>
+	</div>
+</nav>
+
+<span th:fragment="badge(s)" class="badge"
+	  th:classappend="${s.name() == 'PLACED'} ? 'text-bg-warning' : (${s.name() == 'DELIVERED'} ? 'text-bg-success' : (${s.name() == 'CANCELLED'} ? 'text-bg-secondary' : 'text-bg-primary'))"
+	  th:text="${s}">S</span>
+
+<th:block th:fragment="scripts">
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</th:block>
+</body>
+</html>

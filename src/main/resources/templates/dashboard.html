@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="container-fluid py-4 px-lg-4">
+	<div th:replace="~{fragments :: flash}"></div>
+	<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+		<h1 class="h3 mb-0">Dashboard</h1>
+		<div class="d-flex gap-2">
+			<a class="btn btn-primary" th:href="@{/billing/new}"><i class="bi bi-plus-lg"></i> New bill</a>
+			<a class="btn btn-outline-secondary" th:href="@{/items/new}"><i class="bi bi-box-seam"></i> Add item</a>
+		</div>
+	</div>
+	<div class="row g-3 mb-4">
+		<div class="col-6 col-lg-3"><div class="card stat-card h-100"><div class="card-body">
+			<div class="stat-label">Today's sales</div>
+			<div class="stat-value hidden-amount">
+				<span class="amount-mask">₹ ••••••</span>
+				<span class="amount-real d-none" th:text="'₹' + ${#numbers.formatDecimal(todaySales, 1, 'COMMA', 2, 'POINT')}">0</span>
+				<button type="button" class="btn btn-link p-0 ms-1 amount-toggle" title="Show amount" aria-label="Show today's sales"><i class="bi bi-eye"></i></button>
+			</div>
+			<div class="small text-muted" th:text="${todayBills} + ' bills'">0 bills</div>
+		</div></div></div>
+		<div class="col-6 col-lg-3"><div class="card stat-card h-100"><div class="card-body">
+			<div class="stat-label">This month</div>
+			<div class="stat-value hidden-amount">
+				<span class="amount-mask">₹ ••••••</span>
+				<span class="amount-real d-none" th:text="'₹' + ${#numbers.formatDecimal(monthSales, 1, 'COMMA', 2, 'POINT')}">0</span>
+				<button type="button" class="btn btn-link p-0 ms-1 amount-toggle" title="Show amount" aria-label="Show this month's sales"><i class="bi bi-eye"></i></button>
+			</div>
+			<a th:if="${isAdmin}" class="small" th:href="@{/reports}">Sales report</a>
+		</div></div></div>
+		<div class="col-6 col-lg-3"><div class="card stat-card h-100"><div class="card-body">
+			<div class="stat-label">Open online orders</div>
+			<div class="stat-value" th:text="${openOrders}">0</div>
+			<a class="small" th:href="@{/orders}">View orders</a>
+		</div></div></div>
+		<div class="col-6 col-lg-3"><div class="card stat-card h-100"><div class="card-body">
+			<div class="stat-label">Low-stock items</div>
+			<div class="stat-value" th:classappend="${lowStock.size() > 0} ? text-danger" th:text="${lowStock.size()}">0</div>
+			<a class="small" th:href="@{/items}">Item store</a>
+		</div></div></div>
+	</div>
+	<div class="row g-3">
+		<div class="col-lg-6">
+			<div class="card h-100">
+				<div class="card-header bg-white fw-semibold"><i class="bi bi-exclamation-triangle text-danger"></i> Low stock</div>
+				<div class="table-responsive">
+					<table class="table mb-0">
+						<thead><tr><th>Item</th><th>SKU</th><th class="num">In stock</th><th></th></tr></thead>
+						<tbody>
+						<tr th:if="${lowStock.isEmpty()}"><td colspan="4" class="text-muted">All items are well stocked.</td></tr>
+						<tr th:each="i : ${lowStock}">
+							<td th:text="${i.name}">name</td>
+							<td class="text-muted" th:text="${i.sku}">sku</td>
+							<td class="num text-danger fw-semibold" th:text="${#numbers.formatDecimal(i.stock, 1, 2)} + ' ' + ${i.unit.label}">0</td>
+							<td class="text-end"><a class="btn btn-sm btn-outline-secondary" th:href="@{/items/{id}/edit(id=${i.id})}">Restock</a></td>
+						</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg-6">
+			<div class="card h-100">
+				<div class="card-header bg-white fw-semibold d-flex justify-content-between">
+					<span><i class="bi bi-bell"></i> Recent notifications</span>
+					<a class="small fw-normal" th:href="@{/notifications}">See all</a>
+				</div>
+				<ul class="list-group list-group-flush">
+					<li th:if="${recentAlerts.isEmpty()}" class="list-group-item text-muted">No notifications yet.</li>
+					<li th:each="n : ${recentAlerts}" class="list-group-item d-flex justify-content-between gap-3">
+						<a th:href="${n.link != null} ? @{${n.link}} : '#'" class="text-decoration-none text-body" th:classappend="${!n.readFlag} ? fw-semibold" th:text="${n.message}">msg</a>
+						<span class="small text-muted text-nowrap" th:text="${#temporals.format(n.createdAt, 'dd MMM hh:mm a')}">t</span>
+					</li>
+				</ul>
+			</div>
+		</div>
+	</div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+<script>
+	// Sales amounts start hidden; the eye button shows or hides each one.
+	document.querySelectorAll('.hidden-amount').forEach(box => {
+		const btn = box.querySelector('.amount-toggle');
+		btn.addEventListener('click', () => {
+			const showing = box.querySelector('.amount-mask').classList.toggle('d-none');
+			box.querySelector('.amount-real').classList.toggle('d-none', !showing);
+			btn.querySelector('i').className = showing ? 'bi bi-eye-slash' : 'bi bi-eye';
+			btn.title = showing ? 'Hide amount' : 'Show amount';
+		});
+	});
+</script>
+</body>
+</html>

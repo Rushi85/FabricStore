@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Checkout')}"></head>
+<body>
+<nav th:replace="~{fragments :: shopnav}"></nav>
+<main class="container py-4" style="max-width: 980px">
+	<div th:replace="~{fragments :: flash}"></div>
+	<h1 class="h3 mb-3">Checkout</h1>
+	<div class="row g-4">
+		<div class="col-md-7">
+			<form class="card card-body" th:action="@{/shop/checkout}" method="post">
+				<h2 class="h6 mb-3">Delivery details</h2>
+				<label class="form-label">Full name *</label>
+				<input class="form-control mb-3" name="name" required th:value="${form != null} ? ${form['name']} : ''">
+				<label class="form-label">Mobile number (WhatsApp) *</label>
+				<input class="form-control mb-3" name="phone" type="tel" required th:value="${form != null} ? ${form['phone']} : ''">
+				<label class="form-label">Delivery address *</label>
+				<textarea class="form-control mb-3" name="address" rows="3" required th:text="${form != null} ? ${form['address']} : ''"></textarea>
+				<label class="form-label">Note (optional)</label>
+				<input class="form-control mb-3" name="note" th:value="${form != null} ? ${form['note']} : ''">
+				<div class="alert alert-light border"><i class="bi bi-cash-coin"></i> <strong>Cash on delivery.</strong> Pay when your order arrives. We'll send updates on WhatsApp.</div>
+				<button class="btn btn-dark btn-lg" type="submit">Place order</button>
+			</form>
+		</div>
+		<div class="col-md-5">
+			<div class="card"><div class="card-body">
+				<h2 class="h6">Order summary</h2>
+				<div th:each="l : ${lines}" class="d-flex justify-content-between small mb-1">
+					<span th:text="${l.item.name} + ' × ' + ${l.quantity.stripTrailingZeros().toPlainString()}">n</span>
+					<span class="num" th:text="'₹' + ${#numbers.formatDecimal(l.lineTotal, 1, 'COMMA', 2, 'POINT')}">0</span>
+				</div>
+				<hr>
+				<div class="d-flex justify-content-between"><span>Subtotal</span><span class="num" th:text="'₹' + ${#numbers.formatDecimal(subtotal, 1, 'COMMA', 2, 'POINT')}">0</span></div>
+				<div class="d-flex justify-content-between"><span>GST</span><span class="num" th:text="'₹' + ${#numbers.formatDecimal(tax, 1, 'COMMA', 2, 'POINT')}">0</span></div>
+				<div class="d-flex justify-content-between fw-semibold fs-5 mt-2"><span>Total</span><span class="num" th:text="'₹' + ${#numbers.formatDecimal(total, 1, 'COMMA', 2, 'POINT')}">0</span></div>
+			</div></div>
+		</div>
+	</div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Sales report')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="container-fluid py-4 px-lg-4" th:with="r=${report}">
+	<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+		<div>
+			<h1 class="h3 mb-0">Sales report</h1>
+			<div class="text-muted" th:text="${#temporals.format(r.from, 'dd MMM yyyy')} + ' to ' + ${#temporals.format(r.to, 'dd MMM yyyy')}">range</div>
+		</div>
+		<form class="d-flex flex-wrap gap-2 align-items-end d-print-none" th:action="@{/reports}" method="get">
+			<div><label class="form-label small mb-0">From</label><input class="form-control" type="date" name="from" th:value="${r.from}"></div>
+			<div><label class="form-label small mb-0">To</label><input class="form-control" type="date" name="to" th:value="${r.to}"></div>
+			<button class="btn btn-primary" type="submit">Show</button>
+			<a class="btn btn-outline-secondary" th:href="@{/reports/csv(from=${r.from},to=${r.to})}"><i class="bi bi-download"></i> CSV</a>
+			<button class="btn btn-outline-secondary" type="button" onclick="window.print()"><i class="bi bi-printer"></i></button>
+		</form>
+	</div>
+	<div class="row g-3 mb-4">
+		<div class="col-6 col-lg"><div class="card stat-card h-100"><div class="card-body"><div class="stat-label">Net sales</div><div class="stat-value" th:text="'₹' + ${#numbers.formatDecimal(r.netSales, 1, 'COMMA', 2, 'POINT')}">0</div></div></div></div>
+		<div class="col-6 col-lg"><div class="card stat-card h-100"><div class="card-body"><div class="stat-label">Bills</div><div class="stat-value" th:text="${r.billCount}">0</div></div></div></div>
+		<div class="col-6 col-lg"><div class="card stat-card h-100"><div class="card-body"><div class="stat-label">Average bill</div><div class="stat-value" th:text="'₹' + ${#numbers.formatDecimal(r.averageBill, 1, 'COMMA', 2, 'POINT')}">0</div></div></div></div>
+		<div class="col-6 col-lg"><div class="card stat-card h-100"><div class="card-body"><div class="stat-label">Discounts given</div><div class="stat-value" th:text="'₹' + ${#numbers.formatDecimal(r.discounts, 1, 'COMMA', 2, 'POINT')}">0</div></div></div></div>
+		<div class="col-6 col-lg"><div class="card stat-card h-100"><div class="card-body"><div class="stat-label">GST collected</div><div class="stat-value" th:text="'₹' + ${#numbers.formatDecimal(r.tax, 1, 'COMMA', 2, 'POINT')}">0</div></div></div></div>
+	</div>
+	<div class="row g-3 mb-4">
+		<div class="col-lg-6">
+			<div class="card h-100"><div class="card-header bg-white fw-semibold">Daily sales</div>
+				<div class="table-responsive"><table class="table mb-0">
+					<thead><tr><th>Date</th><th class="num">Bills</th><th class="num">Sales</th><th style="width:40%"></th></tr></thead>
+					<tbody th:with="max=${r.maxDayAmount.doubleValue()}">
+					<tr th:if="${r.byDay.isEmpty()}"><td colspan="4" class="text-muted">No sales in this period.</td></tr>
+					<tr th:each="d : ${r.byDay}">
+						<td th:text="${d.label}">d</td>
+						<td class="num" th:text="${d.count}">0</td>
+						<td class="num" th:text="'₹' + ${#numbers.formatDecimal(d.amount, 1, 'COMMA', 2, 'POINT')}">0</td>
+						<td><div class="progress" style="height: 8px"><div class="progress-bar" style="background: var(--brand)" th:style="'background: var(--brand); width:' + ${max > 0 ? d.amount.doubleValue() * 100 / max : 0} + '%'"></div></div></td>
+					</tr>
+					</tbody>
+				</table></div>
+			</div>
+		</div>
+		<div class="col-lg-6">
+			<div class="card mb-3"><div class="card-header bg-white fw-semibold">Top items</div>
+				<div class="table-responsive"><table class="table mb-0">
+					<thead><tr><th>Item</th><th class="num">Qty sold</th><th class="num">Sales</th></tr></thead>
+					<tbody>
+					<tr th:if="${r.topItems.isEmpty()}"><td colspan="3" class="text-muted">No sales in this period.</td></tr>
+					<tr th:each="t : ${r.topItems}"><td th:text="${t.label}">i</td><td class="num" th:text="${t.quantity.stripTrailingZeros().toPlainString()}">0</td><td class="num" th:text="'₹' + ${#numbers.formatDecimal(t.amount, 1, 'COMMA', 2, 'POINT')}">0</td></tr>
+					</tbody>
+				</table></div>
+			</div>
+			<div class="row g-3">
+				<div class="col-sm-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">By payment</div>
+					<ul class="list-group list-group-flush">
+						<li th:each="m : ${r.byPaymentMode}" class="list-group-item d-flex justify-content-between"><span th:text="${m.label} + ' (' + ${m.count} + ')'">m</span><span class="num" th:text="'₹' + ${#numbers.formatDecimal(m.amount, 1, 'COMMA', 2, 'POINT')}">0</span></li>
+						<li th:if="${r.byPaymentMode.isEmpty()}" class="list-group-item text-muted">-</li>
+					</ul></div></div>
+				<div class="col-sm-6"><div class="card h-100"><div class="card-header bg-white fw-semibold">Store vs online</div>
+					<ul class="list-group list-group-flush">
+						<li th:each="m : ${r.bySource}" class="list-group-item d-flex justify-content-between"><span th:text="${m.label} + ' (' + ${m.count} + ')'">m</span><span class="num" th:text="'₹' + ${#numbers.formatDecimal(m.amount, 1, 'COMMA', 2, 'POINT')}">0</span></li>
+						<li th:if="${r.bySource.isEmpty()}" class="list-group-item text-muted">-</li>
+					</ul></div></div>
+			</div>
+		</div>
+	</div>
+	<div class="card"><div class="card-header bg-white fw-semibold">Bills in this period</div>
+		<div class="table-responsive"><table class="table table-sm table-hover mb-0">
+			<thead class="table-light"><tr><th>Bill no.</th><th>Date</th><th>Customer</th><th>Source</th><th>Payment</th><th class="num">Discount</th><th class="num">GST</th><th class="num">Total</th></tr></thead>
+			<tbody>
+			<tr th:if="${r.bills.isEmpty()}"><td colspan="8" class="text-muted">No bills.</td></tr>
+			<tr th:each="b : ${r.bills}">
+				<td><a th:href="@{/bills/{id}(id=${b.id})}" th:text="${b.billNumber}">B</a></td>
+				<td th:text="${#temporals.format(b.createdAt, 'dd MMM, hh:mm a')}">d</td>
+				<td th:text="${b.customerName ?: 'Walk-in'}">c</td>
+				<td th:text="${b.source}">s</td>
+				<td th:text="${b.paymentMode}">p</td>
+				<td class="num" th:text="${#numbers.formatDecimal(b.discount, 1, 'COMMA', 2, 'POINT')}">0</td>
+				<td class="num" th:text="${#numbers.formatDecimal(b.taxAmount, 1, 'COMMA', 2, 'POINT')}">0</td>
+				<td class="num fw-semibold" th:text="${#numbers.formatDecimal(b.total, 1, 'COMMA', 2, 'POINT')}">0</td>
+			</tr>
+			</tbody>
+		</table></div>
+	</div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>

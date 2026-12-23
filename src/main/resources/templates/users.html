@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Staff logins')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="container py-4" style="max-width: 1000px">
+	<div th:replace="~{fragments :: flash}"></div>
+	<h1 class="h3 mb-3">Staff logins</h1>
+	<div class="row g-3">
+		<div class="col-lg-4">
+			<form class="card card-body" th:action="@{/users}" method="post">
+				<h2 class="h6">Add a login</h2>
+				<input class="form-control mb-2" name="username" placeholder="Username" required>
+				<input class="form-control mb-2" name="fullName" placeholder="Full name">
+				<input class="form-control mb-2" name="password" type="password" placeholder="Password (8+ characters)" minlength="8" required autocomplete="new-password">
+				<select class="form-select mb-2" name="role">
+					<option value="STAFF">STAFF: billing, items, orders</option>
+					<option value="ADMIN">ADMIN: everything, incl. reports</option>
+				</select>
+				<button class="btn btn-primary" type="submit">Create login</button>
+			</form>
+		</div>
+		<div class="col-lg-8">
+			<div class="card"><div class="table-responsive"><table class="table mb-0">
+				<thead class="table-light"><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Reset password</th><th></th></tr></thead>
+				<tbody>
+				<tr th:each="u : ${users}">
+					<td class="fw-semibold" th:text="${u.username}">u</td>
+					<td th:text="${u.fullName}">n</td>
+					<td th:text="${u.role}">r</td>
+					<td><span class="badge" th:classappend="${u.enabled} ? 'text-bg-success' : 'text-bg-secondary'" th:text="${u.enabled} ? 'Active' : 'Disabled'">s</span></td>
+					<td><form class="d-flex gap-1" th:action="@{/users/{id}/password(id=${u.id})}" method="post">
+						<input class="form-control form-control-sm" type="password" name="password" minlength="8" placeholder="New password" required autocomplete="new-password">
+						<button class="btn btn-sm btn-outline-secondary" type="submit">Set</button></form></td>
+					<td><form th:action="@{/users/{id}/toggle(id=${u.id})}" method="post">
+						<button class="btn btn-sm btn-outline-secondary" type="submit" th:text="${u.enabled} ? 'Disable' : 'Enable'">t</button></form></td>
+				</tr>
+				</tbody>
+			</table></div></div>
+		</div>
+	</div>
+</main>
+<th:block th:replace="~{fragments :: scripts}"></th:block>
+</body>
+</html>
